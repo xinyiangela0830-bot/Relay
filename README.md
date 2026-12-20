@@ -10,6 +10,13 @@ A local Python dashboard for routing text prompts to Codex CLI and Kimi Code CLI
 | Codex / Kimi Code | 仅调用指定的命令行客户端 |
 | 双模型汇总 | 两端各回答一次，再由 Codex 对照原任务合并。若一端失败，保留另一端的结果 |
 
+## 阅读与任务历史
+
+- 在左侧 Recents 按标题搜索、切换任务。点击「新任务」可以在等待结果时继续提问。手机上点 ☰ 展开侧栏。
+- 默认排版标题、强调、引用、列表、表格和代码块。可切换查看或复制 Markdown 原文。「带入追问」会把问题和该份回答填入新草稿。
+- 新任务和回答保存在本机用户目录的 `.relay/history.sqlite3`，未加密。旧版未保存的记录无法自动恢复。已结束的任务可以逐条删除。客户端可能单独记录日志。请勿分享数据库。
+- 浏览器使用内嵌的 Marked 15.0.12 和 DOMPurify 3.5.1 渲染文本，无需 CDN。第三方许可见「安装与本机存储」。
+
 ## Windows 11 快速开始
 
 使用 Python 3.9+，无需安装 Python 第三方包。按官方指南安装 [Codex CLI](https://github.com/openai/codex) 和 [Kimi Code CLI](https://www.kimi.com/code/docs/kimi-code-cli/guides/getting-started.html) 的独立版本。Kimi Code 在 Windows 上还需要 [Git for Windows](https://git-scm.com/download/win)。
@@ -34,7 +41,7 @@ python Relay.py
 ## 数据与限制
 
 - 本地页面仅监听回环地址。推理需要联网，会使用相应账户的额度。双模型模式会将原文发给双方，并把两份回答交给 Codex。
-- 当前只支持文本，每次最多 16,000 个 UTF-16 代码单元。刷新页面会清空显示记录。客户端可能另存日志，Kimi 的输入会出现在进程参数中。请勿输入密钥、私人档案或未脱敏材料。
+- 当前只支持文本，每次最多 16,000 个 UTF-16 代码单元。可关闭或刷新网页，任务执行时需保持 Python 服务运行。客户端可能另存日志，Kimi 的输入会出现在进程参数中。请勿输入密钥、私人档案或未脱敏材料。
 - 每次调用超时 15 分钟。Kimi 的自定义配置禁用工具，Codex 使用只读模式。请仅处理可信任务，不要将本地端口公开到互联网。
 - 页面显示“已检测到”仅说明找到可执行文件。登录是否有效需要实际调用验证。
 - 自动分配采用规则，未读取桌面应用中的聊天记录。网页端功能和会员权益可能与命令行不同。
