@@ -1,0 +1,44 @@
+# Relay
+
+A local Python dashboard for routing text prompts to Codex CLI and Kimi Code CLI.
+
+在一个输入框里提交任务。发送前可以查看或更换接收方，先返回的回答会先显示。
+
+| 模式 | 工作方式 |
+| --- | --- |
+| 自动 | 根据关键词和文本长度在本机选择服务，用户可手动改选 |
+| Codex / Kimi Code | 仅调用指定的命令行客户端 |
+| 双模型汇总 | 两端各回答一次，再由 Codex 对照原任务合并。若一端失败，保留另一端的结果 |
+
+## Windows 11 快速开始
+
+使用 Python 3.9+，无需安装 Python 第三方包。按官方指南安装 [Codex CLI](https://github.com/openai/codex) 和 [Kimi Code CLI](https://www.kimi.com/code/docs/kimi-code-cli/guides/getting-started.html) 的独立版本。Kimi Code 在 Windows 上还需要 [Git for Windows](https://git-scm.com/download/win)。
+
+在新 PowerShell 窗口中检查安装并登录。请确认账户权限和计费方式。
+
+```powershell
+codex --version
+kimi --version
+codex login
+kimi login
+```
+
+在项目目录运行以下命令。
+
+```powershell
+python Relay.py
+```
+
+浏览器会打开本地页面。如未打开，请访问终端打印的 127.0.0.1 地址。先分别选中两个客户端，发送“只回复 OK”测试。要停止服务，在终端按 Ctrl+C。
+
+## 数据与限制
+
+- 本地页面仅监听回环地址。推理需要联网，会使用相应账户的额度。双模型模式会将原文发给双方，并把两份回答交给 Codex。
+- 当前只支持文本，每次最多 16,000 个 UTF-16 代码单元。刷新页面会清空显示记录。客户端可能另存日志，Kimi 的输入会出现在进程参数中。请勿输入密钥、私人档案或未脱敏材料。
+- 每次调用超时 15 分钟。Kimi 的自定义配置禁用工具，Codex 使用只读模式。请仅处理可信任务，不要将本地端口公开到互联网。
+- 页面显示“已检测到”仅说明找到可执行文件。登录是否有效需要实际调用验证。
+- 自动分配采用规则，未读取桌面应用中的聊天记录。网页端功能和会员权益可能与命令行不同。
+
+## 离线测试
+
+运行 `python -m unittest -v`，用模拟回答验证分配后的调用流程，无需登录或消耗额度。
