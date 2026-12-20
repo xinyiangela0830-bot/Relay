@@ -20,54 +20,124 @@ def unpack(data):
 
 PAGE = r'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relay · 任务</title>
 <style>
-*{box-sizing:border-box}body{margin:0;color:#202d29;font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif;display:flex;height:100dvh;--green:#16634f;--muted:#69736e;--line:#e7ebe8}
-button,input,textarea{color:inherit;font:inherit;border:0;background:none}button,summary{cursor:pointer}button{border-radius:9px;padding:7px 11px}button:hover{background:#eef2ef}a,summary{color:var(--green)}
-aside{width:272px;flex:none;background:#f7f8f6;border-right:1px solid var(--line);padding:20px 13px;display:flex;flex-direction:column;gap:13px}
-.brand{font-size:22px;letter-spacing:-1px;font-weight:700;padding:0 10px}.brand span{color:var(--green);margin-right:10px}
-#new,#go{background:var(--green);color:white;font-weight:550;padding:10px 17px}#new{text-align:left}#go:disabled{opacity:.4;cursor:default}
-#search{width:100%;border:1px solid #dce3df;background:white;border-radius:10px;padding:7px 12px;font-size:14px}
-#recent{overflow:auto;flex:1}#recent button{display:flex;align-items:center;width:100%;text-align:left;padding:9px 11px;gap:7px;font-size:14px}
-#recent span,#title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#recent i{height:7px;width:7px;flex:none;background:#c28331;border-radius:50%;margin-left:auto}
-#recent button[aria-current=true]{background:#e1ebe5;color:#104d3b;font-weight:600}
-small,.muted,#recent:empty:before{color:var(--muted);font-size:13px}aside small{padding:0 10px}#recent:empty:before{content:'暂无匹配任务';padding:12px}
-main{min-width:0;flex:1;display:flex;flex-direction:column}header,footer,.row{display:flex;align-items:center;gap:10px;justify-content:space-between}
-header{padding:11px 22px;border-bottom:1px solid var(--line);font-size:14px}#title{flex:1;font-weight:600}#menu{font-size:18px}
-#scroll{overflow:auto;flex:1;scrollbar-gutter:stable}section{width:min(790px,92%);margin:0 auto;padding:32px 0 80px}
-#intro{margin:12vh 0 24px;text-align:center}h1{font-size:clamp(26px,4vw,34px);letter-spacing:-1px;margin:0 0 6px}
-#composer{border:1px solid #d7e0da;border-radius:21px;padding:17px;background:white;box-shadow:0 6px 27px #244f3810}
-#q{width:100%;min-height:125px;resize:vertical;outline:none;font-size:16px}#composer:focus-within{border-color:#79aa96}
-nav{display:flex;flex-wrap:wrap;gap:3px;border-bottom:1px solid var(--line);padding-bottom:12px;font-size:14px}
-.on{background:#e5f3ec;color:var(--green);font-weight:bold}footer{padding-top:12px;font-size:14px}#go{white-space:nowrap}
-#tip{margin:14px auto;text-align:center}.question{white-space:pre-wrap;background:#eff4f1;padding:14px 19px;border-radius:18px 18px 4px 18px;width:fit-content;margin:0 0 28px auto;max-width:90%;max-height:42vh;overflow:auto}
-article,.question{overflow-wrap:anywhere}article{padding:18px 0;border-top:1px solid var(--line)}article summary{font-weight:600}article button,#delete{font-size:13px;color:var(--muted);background:#f6f8f7;margin:6px 6px 0 0}#delete:hover{color:#a43431}
-.md{font-size:16px;line-height:1.85}.md h1,.md h2,.md h3,.md h4{line-height:1.45;margin:1.45em 0 .55em;letter-spacing:0}.md h1{font-size:1.55em}.md h2{font-size:1.32em}.md h3{font-size:1.14em}.md p{margin:.8em 0}.md ul,.md ol{padding-left:1.55em}.md li{margin:.3em 0}.md li::marker{color:var(--green)}
-blockquote{background:#f3f8f5;border-left:3px solid #64a58c;margin:18px 0;padding:3px 18px;color:#344c42}hr{border:0;border-top:1px solid var(--line);margin:25px 0}
-pre,.table{max-width:100%;overflow:auto}pre{background:#172822;color:#f2faf5;padding:16px;border-radius:12px;font-size:14px;line-height:1.55}:not(pre)>code{background:#eff2ef;border-radius:4px;padding:.1em .3em}
-table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:9px 13px;border:1px solid #dfe6e1;min-width:6em;text-align:left}th{background:#f1f6f3}
+*{box-sizing:border-box}
+:root{--ink:#192c2a;--green:#106854;--muted:#647671;--line:#e3eae6;--soft:#e5f2ec;--width:min(800px,calc(100% - 72px))}
+body{margin:0;display:flex;height:100dvh;overflow:hidden;background:white;color:var(--ink);font:15px/1.6 "Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+button,input,textarea{font:inherit;color:inherit;background:none;border:0;min-width:0}
+button,summary{cursor:pointer}button{border-radius:10px;padding:0 12px;transition:background .15s,color .15s}button:hover{background:#ebf0ed}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid #5da892;outline-offset:2px}
+svg{display:block;flex:none;width:18px;height:18px}
+small,.muted{color:var(--muted);font-size:13px}
+a,summary{color:var(--green)}
+header,footer,.row,nav,.brand,#new,#settings,#recent button,.status,.tools{display:flex;align-items:center;gap:10px}
+header,footer,.row{justify-content:space-between}
+aside{width:clamp(236px,19.5vw,292px);flex:none;background:#f6f8f7;border-right:1px solid var(--line);padding:0 15px 14px;display:flex;flex-direction:column;gap:10px;font-size:14px}
+.brand{height:68px;flex:none;padding:0 8px;font-size:22px;letter-spacing:-.8px;font-weight:700}
+.brand svg{width:30px;height:30px}
+#new,#go{background:var(--green);color:#fff;font-weight:600}
+#new,#settings,.search{height:42px;flex:none}
+#new:hover,#go:enabled:hover{background:#0a5343}
+.search{display:flex;align-items:center;padding:0 12px;gap:10px;border-radius:10px;background:white;border:1px solid #dfe6e2;color:var(--muted)}
+.search:focus-within{border-color:#68ac95}#search{outline:none;width:100%;padding:0;color:var(--ink)}
+::placeholder{color:#74847f;opacity:1}
+aside>small{padding:0 10px;font-size:12px}
+aside .label{display:flex;justify-content:space-between;align-items:center;margin:17px 0 0;font-weight:600}
+#recent{overflow:auto;flex:1;scrollbar-width:thin;min-height:0}
+#recent button{height:39px;width:100%;padding:0 10px;text-align:left;margin-bottom:2px}
+#recent button[aria-current=true]{background:#e0eee8;color:#115e4e;font-weight:600}
+#recent span,#title{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#recent i,.status:before{width:7px;height:7px;border-radius:50%;flex:none;background:#c18c44;margin-left:auto}
+#recent:empty:before{content:'暂无对话';padding:10px;color:var(--muted);font-size:13px}
+#recent.filtered:empty:before{content:'未找到匹配的对话'}
+#settings{border-top:1px solid var(--line);border-radius:0;padding-top:8px;color:#445953}
+#shade,body.fold aside{display:none}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+header{height:64px;flex:none;border-bottom:1px solid #edf1ef;padding:0 24px;gap:12px}
+#title{flex:1;font-weight:600}
+#menu,#delete,#go{width:36px;height:36px;flex:none;padding:0;place-items:center}
+#menu,#delete:not([hidden]),#go{display:grid}
+#menu,#delete{color:#5d706b}#delete:hover{color:#b54737;background:#fff4f1}
+.status{font-size:12px;color:var(--muted);gap:7px}.status:before{content:'';background:#38a47c}
+#scroll{flex:1;overflow:auto;min-height:0;scrollbar-width:thin}
+section,#draft{width:var(--width);margin-inline:auto}
+section{padding:32px 0 22px}
+#scroll:has(#intro:not([hidden])){display:flex}
+#scroll:has(#intro:not([hidden])) section{margin-block:auto;padding:24px 0}
+#intro{text-align:center}
+#intro>svg{width:56px;height:56px;margin:0 auto 19px}
+h1{font-size:clamp(26px,2.5vw,34px);letter-spacing:-.6px;line-height:1.4;margin:0 0 10px}
+#intro .muted{font-size:15px}
+.examples{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:36px auto 0;max-width:720px}
+.examples button{border:1px solid var(--line);border-radius:16px;text-align:left;padding:18px;background:white;box-shadow:0 2px 4px #14372c04}
+.examples button:hover{background:#f8fbfa;border-color:#9ac6b7}
+.examples svg{width:32px;height:32px;padding:7px;border-radius:10px;margin-bottom:16px;background:#e3f3eb;color:#146851}
+.examples button:nth-child(2) svg{background:#ecedff;color:#635ba6}
+.examples button:last-child svg{background:#fff1df;color:#a3671f}
+.examples b{font-weight:600}.examples small{display:block;margin-top:4px}
+#draft{flex:none;padding:10px 0 max(13px,env(safe-area-inset-bottom))}
+#composer{border:1px solid #d6e0db;border-radius:22px;background:white;padding:14px 15px 12px;box-shadow:0 4px 22px #1335290b,0 1px 3px #13352908}
+#composer:focus-within{border-color:#81b8a7;box-shadow:0 3px 20px #155d4610}
+#q{outline:none;resize:none;display:block;width:100%;font-size:16px;line-height:1.6;padding:1px 5px;min-height:36px;max-height:min(24dvh,180px)}
+footer{margin-top:9px}
+nav{gap:2px;padding:3px;border-radius:12px;background:#f3f6f4}
+nav button{display:flex;align-items:center;justify-content:center;gap:6px;height:31px;font-size:13px;color:#53635f;padding:0 11px;border-radius:9px;white-space:nowrap}
+nav svg{width:15px;height:15px}
+nav button.on{background:white;color:var(--green);font-weight:600;box-shadow:0 1px 4px #1c43301c}
+#go{border-radius:50%;width:38px;height:38px}#go svg{width:21px;height:21px}
+#go:disabled{background:#c9d9d3;cursor:default}
+#hint{text-align:center;margin:9px 0 0;font-size:12px;min-height:19px}
+.question{white-space:pre-wrap;background:#edf5f1;padding:11px 17px;border-radius:19px 19px 5px 19px;width:fit-content;max-width:84%;margin:0 0 28px auto;font-size:16px}
+article,.question{overflow-wrap:anywhere}
+.turn+.turn{margin-top:38px}
+.turn>.muted{font-size:12px;margin:0 0 6px}
+article{padding:7px 0}article+article{border-top:1px solid var(--line);padding-top:18px;margin-top:10px}
+article summary{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;width:fit-content}
+article summary::-webkit-details-marker{display:none}article summary:after{content:'';width:6px;height:6px;border:solid #78938a;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin-left:4px}
+article [open] summary:after{transform:rotate(45deg) translateY(-2px)}
+article summary svg{background:#e6f3ed;border-radius:8px;padding:5px;width:26px;height:26px}
+article button{font-size:13px;color:var(--muted);margin-right:5px;padding:5px 9px}
+.md{font-size:16px;line-height:1.78;margin:14px 0 10px}
+.md h1,.md h2,.md h3,.md h4{line-height:1.45;letter-spacing:0;margin:1.35em 0 .55em}
+.md h1{font-size:1.43em}.md h2{font-size:1.23em}.md h3{font-size:1.1em}.md p{margin:.78em 0}.md ul,.md ol{padding-left:1.5em}.md li{margin:.3em 0}.md li::marker{color:var(--green)}
+.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}
+blockquote{background:#f4f8f6;border-radius:0 10px 10px 0;border-left:3px solid #72ad9a;margin:18px 0;padding:3px 18px;color:#344c42}hr{border:0;border-top:1px solid var(--line);margin:24px 0}
+pre,.table{max-width:100%;overflow:auto}pre{background:#182925;color:#f2faf5;padding:16px;border-radius:12px;font-size:14px;line-height:1.55}:not(pre)>code{background:#eff3f1;border-radius:4px;padding:.1em .3em}
+.table{border:1px solid var(--line);border-radius:12px;margin:15px 0}table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:9px 14px;min-width:6em;text-align:left}td{border-top:1px solid var(--line)}th{background:#f3f7f5}
 dialog{max-width:min(600px,92vw);border:1px solid var(--line);border-radius:16px;padding:26px}dialog::backdrop{background:#122f2440}
-#err{color:#ad422a}body.fold aside{display:none}#shade{display:none}
-@media(max-width:740px){aside{position:fixed;inset:0 auto 0 0;z-index:3;width:min(300px,84vw)}body:not(.fold) #shade{display:block;position:fixed;inset:0;background:#132d2344;z-index:2}header{padding:8px}nav button{padding:7px}#intro{margin-top:5vh}.md{font-size:15px}}
-#scroll{min-height:0}section{padding-bottom:20px}#draft{width:min(790px,94%);margin:0 auto;flex:none;padding:8px 0 12px}
-#composer{padding:12px 14px 10px;border-radius:24px}#q{min-height:36px;max-height:min(24dvh,180px);line-height:1.55;resize:none;padding:4px 5px;display:block}
-nav{border:0;padding:0}footer{padding-top:5px}#go{width:38px;height:38px;flex:none;font-size:24px;border-radius:50%;padding:0;line-height:1}
-#hint{text-align:center;margin-top:6px;font-size:12px;min-height:20px}
-.turn+.turn{margin-top:44px}.question{max-height:none;overflow:visible}article{border:0;padding-top:2px}
-@media(max-width:540px){nav button{font-size:12px;padding:6px 5px}#composer{padding:8px}#go{width:32px;height:32px}#hint{font-size:11px}#draft{padding-bottom:5px}}
+#err{color:#ad422a}
+@media(max-width:975px){:root{--width:calc(100% - 40px)}.examples{gap:8px}.examples button{padding:12px}.examples small{display:none}.examples svg{margin-bottom:10px}nav button{padding:0 8px}}
+@media(max-width:740px){
+aside{position:fixed;inset:0 auto 0 0;z-index:3;width:min(298px,84vw)}body:not(.fold) #shade{display:block;position:fixed;inset:0;background:#132d2344;z-index:2}
+header{height:54px;padding:0 12px;gap:6px}.md{font-size:15px}#intro .muted{font-size:14px}#draft{width:calc(100% - 24px)}
+}
+@media(max-width:540px){
+nav button{font-size:12px;padding:0 7px}nav svg,.status{display:none}#composer{padding:10px;border-radius:18px}#go{width:34px;height:34px}#hint{font-size:11px;margin-top:6px}footer{gap:4px;margin-top:3px}
+.examples{grid-template-columns:1fr;max-width:310px;margin-top:23px}.examples button{display:flex;align-items:center;gap:12px;padding:10px 14px;font-size:14px;border-radius:13px}.examples svg{margin:0}
+#intro>svg{width:44px;height:44px;margin-bottom:14px}.question{font-size:15px}
+}
+@media(max-width:365px){nav button{padding:0 4px}nav{gap:0}#composer{padding:8px}}
+@media(max-height:600px){#intro .examples,#intro>svg{display:none}#draft{padding-block:4px}header{height:43px}#q{min-height:27px}footer{margin-top:3px}}
 </style>
-<aside><div class=brand><span>◒</span>Relay</div><button id=new>＋　新对话</button>
-<input type=search id=search aria-label="搜索对话标题" placeholder="搜索对话标题">
-<small>Recents　最近对话</small><div id=recent></div><small id=count></small><button id=settings>安装与本机存储</button></aside>
+<aside><div class=brand><svg aria-hidden="true" viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#116854"/><path d="M10 27 22 11h9L19 27Z" fill="#fff"/><path d="M17 37 29 21h9L26 37Z" fill="#9fe9c7"/></svg>Relay</div><button id=new><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>新对话</button>
+<label class=search><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Zm-2 6 5 5"/></svg><input type=search id=search aria-label="搜索对话标题" placeholder="搜索对话"></label>
+<small class=label>最近对话<span>Recents</span></small><div id=recent></div>
+<small id=count></small><button id=settings><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z"/></svg>设置与存储</button></aside>
 <div id=shade></div>
-<main><header><button id=menu aria-label="切换侧栏">☰</button><span id=title>新对话</span><button id=delete hidden>删除</button></header>
+<main><header><button id=menu aria-label="切换侧栏"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM9 4v16"/></svg></button><span id=title>新对话</span><span class=status>本机运行</span><button id=delete hidden aria-label="删除对话" title="删除对话"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button></header>
 <div id=scroll><section><div id=err role=alert></div><div id=task hidden></div>
-<div id=intro><h1>今天要完成什么？</h1><div class=muted>选择模型，或让 Relay 按任务自动分配。</div></div>
+<div id=intro><svg aria-hidden="true" viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#116854"/><path d="M10 27 22 11h9L19 27Z" fill="#fff"/><path d="M17 37 29 21h9L26 37Z" fill="#9fe9c7"/></svg><h1>今天想做点什么？</h1><div class=muted>自己选模型，或让 Relay 自动分配。</div>
+<div class=examples>
+<button data-prompt="帮我把以下内容整理成复习提纲，标出容易混淆的概念，最后出三道自测题。"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5q5-2 10 1 5-3 10-1v14q-5-2-10 1-5-3-10-1ZM12 6v14"/></svg><b>整理笔记</b><small>提炼重点，生成自测题</small></button>
+<button data-prompt="请保留我的语气，修改下面这段文字的逻辑和表达，并解释关键改动。"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 15 12-12 5 5-12 12-6 1Zm9-9 5 5M14 21h7"/></svg><b>润色文字</b><small>理清逻辑，保留原有语气</small></button>
+<button data-prompt="我有一个想法，请帮我从三个不同角度展开，再选出最值得先试的一步。"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9ZM10 21h4"/></svg><b>探索想法</b><small>换个角度，找到下一步</small></button>
+</div></div>
 </section></div>
 <div id=draft><div id=composer>
 <textarea id=q rows=1 maxlength=16000 aria-label="提问" placeholder="输入问题…"></textarea>
-<footer><nav><button class=on value=auto>自动</button><button value=g>Codex</button><button value=k>Kimi Code</button><button value=both>双模型</button></nav>
-<button id=go disabled aria-label="发送" title="发送 (Enter)">↑</button></footer>
+<footer><nav><button class=on value=auto><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM19 2v6m-3-3h6"/></svg>自动</button><button value=g><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>Codex</button><button value=k><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v16M18 4l-9 8 9 8"/></svg>Kimi Code</button><button value=both><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 12a5.5 5.5 0 1 1-11 0 5.5 5.5 0 1 1 11 0ZM22 12a5.5 5.5 0 1 1-11 0 5.5 5.5 0 1 1 11 0Z"/></svg>双模型</button></nav>
+<button id=go disabled aria-label="发送" title="发送 (Enter)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button></footer>
 </div><div id=hint class=muted aria-live=polite></div></div></main>
-<dialog id=help><div class=row><b>本机设置</b><button onclick="el('help').close()">关闭</button></div><p>任务与回答以明文存放在本机用户目录的 .relay/history.sqlite3 中。删除任务会移除对应记录，客户端日志不受影响。页面刷新后仍可查看，运行中请保持终端开启。</p>
+<dialog id=help><div class=row><b>Relay 设置与存储</b><button onclick="el('help').close()">关闭</button></div><p>任务与回答以明文存放在本机用户目录的 .relay/history.sqlite3 中。删除任务会移除对应记录，客户端日志不受影响。页面刷新后仍可查看，运行中请保持终端开启。</p>
 <details><summary>STATUS_HERE　 ·　安装与登录</summary>
 <p>这里只检查可执行文件。首次使用请在 Windows PowerShell 中按需运行下列命令。先确认 Git 已安装，安装后重新打开终端。</p>
 <pre>git --version
@@ -102,7 +172,7 @@ function preview(){
  q.placeholder=waiting?'可以先写下一条问题…':selected?'继续提问…':'输入问题…'
  q.style.height='auto';q.style.height=q.scrollHeight+'px'
  const target=names[m]+(m==='both'?'（双方均收到内容）':'')
- el('hint').textContent=waiting?'当前回答完成后可发送 · Shift + Enter 换行':(selected?'将把近期上下文发送给 '+target:text?'发送给 '+target:'对话保存在本机')+' · Shift + Enter 换行'
+ el('hint').textContent=(waiting?'当前回答完成后可发送':selected?'将把近期上下文发送给 '+target:text?'发送给 '+target:'对话保存在本机')+(mobile()?'':' · Shift + Enter 换行')
 }
 q.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();go.click()}}
 q.oninput=preview
@@ -134,6 +204,7 @@ function add(parent,tag,text,cls){
 }
 function list(){
  const root=el('recent'),term=el('search').value.trim().toLowerCase()
+ root.classList.toggle('filtered',!!term)
  root.replaceChildren()
  for(const x of tasks){
   if(!x.title.toLowerCase().includes(term))continue
@@ -142,8 +213,10 @@ function list(){
   if(x.state==='running')add(b,'i').title='正在处理'
   b.onclick=()=>openTask(x.id)
  }
- el('count').textContent=tasks.length+' 个任务 · '+tasks.filter(x=>x.state==='running').length+' 个进行中'
+ el('count').textContent=tasks.length+' 个对话 · '+tasks.filter(x=>x.state==='running').length+' 个进行中'
 }
+matchMedia('(max-width:740px)').addEventListener('change',e=>document.body.classList.toggle('fold',e.matches))
+window.addEventListener('resize',preview)
 const drafts=new Map(),scroll=el('scroll')
 function remember(){drafts.set(selected,{value:q.value,mode})}
 function openTask(id){
@@ -160,8 +233,10 @@ function openTask(id){
  if(!mobile())q.focus()
 }
 function display(chat){
+ const lastBeforeRender=last
  const root=el('task'),tail=chat.turns.at(-1)
  const stick=!last||scroll.scrollHeight-scroll.clientHeight-scroll.scrollTop<100
+ let newest=null
  el('title').textContent=chat.title
  el('delete').hidden=tail.state==='running'
  for(const t of chat.turns){
@@ -170,12 +245,13 @@ function display(chat){
    group=add(root,'div','','turn');group.id='turn-'+t.id
    add(group,'div',t.q,'question');add(group,'p','','muted')
   }
-  group.querySelector('.muted').textContent=names[t.m]+' · '+new Date(t.created*1000).toLocaleString()+' · '+({running:'正在处理…',done:'已完成',error:'部分或全部调用失败',stopped:'上次运行中断'})[t.state]
+  group.querySelector('.muted').textContent=new Date(t.created*1000).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})+' · '+({running:'正在处理…',done:'已完成',error:'部分或全部调用失败',stopped:'上次运行中断'})[t.state]
   for(const x of t.rows){
    const key='answer-'+t.id+x.id
    if(el(key))continue
-   const a=add(group,'article');a.id=key
-   const box=add(a,'details');box.open=true;add(box,'summary',names[x.id])
+   const a=add(group,'article');a.id=key;newest=a
+   const box=add(a,'details');box.open=true;const caption=add(box,'summary',names[x.id])
+   caption.prepend(document.querySelector('nav button[value='+(x.id==='s'?'both':x.id)+'] svg').cloneNode(true))
    const body=add(box,'div','','md'),raw=x.text||x.error
    const paint=()=>{try{md(body,raw,x.id)}catch{add(body,'pre',raw)}}
    if(x.error)body.textContent=raw;else paint()
@@ -192,7 +268,10 @@ function display(chat){
  }
  last=chat.version
  preview()
- if(stick)scroll.scrollTop=scroll.scrollHeight
+ if(stick){
+  const start=newest?newest.getBoundingClientRect().top-scroll.getBoundingClientRect().top+scroll.scrollTop-42:scroll.scrollHeight
+  scroll.scrollTop=lastBeforeRender&&newest?Math.max(0,start):scroll.scrollHeight
+ }
 }
 let pending=false
 async function refresh(){
@@ -212,6 +291,10 @@ el('menu').onclick=el('shade').onclick=()=>document.body.classList.toggle('fold'
 el('settings').onclick=()=>el('help').showModal()
 el('new').onclick=()=>openTask('')
 el('search').oninput=list
+document.querySelectorAll('.examples button').forEach(b=>b.onclick=()=>{
+ if(q.value.trim()&&!confirm('替换当前草稿？'))return
+ q.value=b.dataset.prompt+'\n';preview();q.focus()
+})
 el('delete').onclick=async()=>{
  if(!confirm('从本机删除整个对话及全部回答？'))return
  const id=selected
@@ -234,7 +317,7 @@ go.onclick=async()=>{
   }
  }catch(e){alert(e.message)}finally{posting=false;preview()}
 }
-preview();refresh();setInterval(()=>{if((selected&&!last)||tasks.some(x=>x.state==='running'))refresh()},1200)
+list();preview();refresh();setInterval(()=>{if((selected&&!last)||tasks.some(x=>x.state==='running'))refresh()},1200)
 window.addEventListener('focus',refresh)
 </script></html>
 '''
