@@ -47,20 +47,26 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:9px 13px;
 dialog{max-width:min(600px,92vw);border:1px solid var(--line);border-radius:16px;padding:26px}dialog::backdrop{background:#122f2440}
 #err{color:#ad422a}body.fold aside{display:none}#shade{display:none}
 @media(max-width:740px){aside{position:fixed;inset:0 auto 0 0;z-index:3;width:min(300px,84vw)}body:not(.fold) #shade{display:block;position:fixed;inset:0;background:#132d2344;z-index:2}header{padding:8px}nav button{padding:7px}#intro{margin-top:5vh}.md{font-size:15px}}
+#scroll{min-height:0}section{padding-bottom:20px}#draft{width:min(790px,94%);margin:0 auto;flex:none;padding:8px 0 12px}
+#composer{padding:12px 14px 10px;border-radius:24px}#q{min-height:36px;max-height:min(24dvh,180px);line-height:1.55;resize:none;padding:4px 5px;display:block}
+nav{border:0;padding:0}footer{padding-top:5px}#go{width:38px;height:38px;flex:none;font-size:24px;border-radius:50%;padding:0;line-height:1}
+#hint{text-align:center;margin-top:6px;font-size:12px;min-height:20px}
+.turn+.turn{margin-top:44px}.question{max-height:none;overflow:visible}article{border:0;padding-top:2px}
+@media(max-width:540px){nav button{font-size:12px;padding:6px 5px}#composer{padding:8px}#go{width:32px;height:32px}#hint{font-size:11px}#draft{padding-bottom:5px}}
 </style>
-<aside><div class=brand><span>◒</span>Relay</div><button id=new>＋　新任务</button>
-<input type=search id=search aria-label="搜索任务标题" placeholder="搜索任务标题">
-<small>Recents　最近任务</small><div id=recent></div><small id=count></small><button id=settings>安装与本机存储</button></aside>
+<aside><div class=brand><span>◒</span>Relay</div><button id=new>＋　新对话</button>
+<input type=search id=search aria-label="搜索对话标题" placeholder="搜索对话标题">
+<small>Recents　最近对话</small><div id=recent></div><small id=count></small><button id=settings>安装与本机存储</button></aside>
 <div id=shade></div>
-<main><header><button id=menu aria-label="切换侧栏">☰</button><span id=title>新任务</span><button id=delete hidden>删除</button></header>
+<main><header><button id=menu aria-label="切换侧栏">☰</button><span id=title>新对话</span><button id=delete hidden>删除</button></header>
 <div id=scroll><section><div id=err role=alert></div><div id=task hidden></div>
-<div id=draft><div id=intro><h1>今天要完成什么？</h1><div class=muted>写下任务和时间要求，发送前可以更换模型。</div></div>
-<div id=composer>
-<textarea id=q maxlength=16000 placeholder="例如，明早要用，帮我把下面的文献笔记整理成对照表……"></textarea>
-<nav><button class=on value=auto>自动</button><button value=g>Codex</button><button value=k>Kimi Code</button><button value=both>双模型汇总</button></nav>
-<footer><strong id=hint></strong><button id=go disabled>发送任务 ↗</button></footer>
-</div><p class=muted id=tip>任务记录保存在本机。双模型会将原文发给双方，再由 Codex 汇总。请先移除个人信息。</p></div>
-</section></div></main>
+<div id=intro><h1>今天要完成什么？</h1><div class=muted>选择模型，或让 Relay 按任务自动分配。</div></div>
+</section></div>
+<div id=draft><div id=composer>
+<textarea id=q rows=1 maxlength=16000 aria-label="提问" placeholder="输入问题…"></textarea>
+<footer><nav><button class=on value=auto>自动</button><button value=g>Codex</button><button value=k>Kimi Code</button><button value=both>双模型</button></nav>
+<button id=go disabled aria-label="发送" title="发送 (Enter)">↑</button></footer>
+</div><div id=hint class=muted aria-live=polite></div></div></main>
 <dialog id=help><div class=row><b>本机设置</b><button onclick="el('help').close()">关闭</button></div><p>任务与回答以明文存放在本机用户目录的 .relay/history.sqlite3 中。删除任务会移除对应记录，客户端日志不受影响。页面刷新后仍可查看，运行中请保持终端开启。</p>
 <details><summary>STATUS_HERE　 ·　安装与登录</summary>
 <p>这里只检查可执行文件。首次使用请在 Windows PowerShell 中按需运行下列命令。先确认 Git 已安装，安装后重新打开终端。</p>
@@ -91,9 +97,14 @@ const mobile=()=>matchMedia('(max-width:740px)').matches
 if(mobile())document.body.classList.add('fold')
 function preview(){
  const text=q.value.trim(),m=route(text,mode)
- go.disabled=!text||posting
- el('hint').textContent=text?'将发送给 '+names[m]+(m==='both'?' · 共 3 次调用':''):'输入后预览分配结果'
+ const waiting=selected&&(!last||tasks.find(x=>x.id===selected)?.state==='running')
+ go.disabled=!text||posting||!!waiting
+ q.placeholder=waiting?'可以先写下一条问题…':selected?'继续提问…':'输入问题…'
+ q.style.height='auto';q.style.height=q.scrollHeight+'px'
+ const target=names[m]+(m==='both'?'（双方均收到内容）':'')
+ el('hint').textContent=waiting?'当前回答完成后可发送 · Shift + Enter 换行':(selected?'将把近期上下文发送给 '+target:text?'发送给 '+target:'对话保存在本机')+' · Shift + Enter 换行'
 }
+q.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();go.click()}}
 q.oninput=preview
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
  document.querySelector('nav .on').classList.remove('on');b.classList.add('on');mode=b.value;preview()
@@ -133,49 +144,63 @@ function list(){
  }
  el('count').textContent=tasks.length+' 个任务 · '+tasks.filter(x=>x.state==='running').length+' 个进行中'
 }
+const drafts=new Map(),scroll=el('scroll')
+function remember(){drafts.set(selected,{value:q.value,mode})}
 function openTask(id){
- selected=id;last='';el('scroll').scrollTop=0
- el('task').replaceChildren();el('draft').hidden=!!id;el('task').hidden=!id
- el('delete').hidden=true;el('title').textContent=id?'正在读取…':'新任务'
+ remember()
+ selected=id;last=''
+ const saved=drafts.get(id)
+ q.value=saved?.value||''
+ mode=saved?.mode||'auto'
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.value===mode))
+ el('task').replaceChildren();el('intro').hidden=!!id;el('task').hidden=!id
+ el('delete').hidden=true;el('title').textContent=id?'正在读取…':'新对话'
  if(mobile())document.body.classList.add('fold')
- list();refresh()
- if(!id)q.focus()
+ list();preview();refresh()
+ if(!mobile())q.focus()
 }
-function display(t){
- const root=el('task')
- if(!last){add(root,'div',t.q,'question');add(root,'p','','muted').id='state'}
- el('title').textContent=t.title
- el('state').textContent=names[t.m]+' · '+new Date(t.created*1000).toLocaleString()+' · '+({running:'正在处理…',done:'已完成',error:'部分或全部调用失败',stopped:'上次运行中断'})[t.state]
- el('delete').hidden=t.state==='running'
- for(const x of t.rows){
-  if(el('answer-'+x.id))continue
-  const a=add(root,'article');a.id='answer-'+x.id
-  const box=add(a,'details');box.open=true;add(box,'summary',names[x.id])
-  const body=add(box,'div','','md'),raw=x.text||x.error
-  const paint=()=>{try{md(body,raw,x.id)}catch{add(body,'pre',raw)}}
-  if(x.error)body.textContent=raw;else paint()
-  const copy=add(box,'button','复制原文')
-  copy.onclick=async()=>{try{await navigator.clipboard.writeText(raw);copy.textContent='已复制'}catch{copy.textContent='请手动复制'}}
-  if(!x.error){
-   const toggle=add(box,'button','查看原文')
-   toggle.onclick=()=>{if(toggle.textContent==='查看原文'){body.replaceChildren();add(body,'pre',raw);toggle.textContent='阅读模式'}else{paint();toggle.textContent='查看原文'}}
+function display(chat){
+ const root=el('task'),tail=chat.turns.at(-1)
+ const stick=!last||scroll.scrollHeight-scroll.clientHeight-scroll.scrollTop<100
+ el('title').textContent=chat.title
+ el('delete').hidden=tail.state==='running'
+ for(const t of chat.turns){
+  let group=el('turn-'+t.id)
+  if(!group){
+   group=add(root,'div','','turn');group.id='turn-'+t.id
+   add(group,'div',t.q,'question');add(group,'p','','muted')
   }
-  add(box,'button',x.error?'重新编辑':'带入追问').onclick=()=>{
-   const next=x.error?t.q:t.q+'\n上次回答（仅供参考）\n'+raw+'\n追问：'
-   if(next.length>16000)return alert('内容过长，请复制相关段落。')
-   if(q.value&&!confirm('替换新任务草稿？'))return
-   q.value=next;preview();openTask('');q.setSelectionRange(next.length,next.length)
+  group.querySelector('.muted').textContent=names[t.m]+' · '+new Date(t.created*1000).toLocaleString()+' · '+({running:'正在处理…',done:'已完成',error:'部分或全部调用失败',stopped:'上次运行中断'})[t.state]
+  for(const x of t.rows){
+   const key='answer-'+t.id+x.id
+   if(el(key))continue
+   const a=add(group,'article');a.id=key
+   const box=add(a,'details');box.open=true;add(box,'summary',names[x.id])
+   const body=add(box,'div','','md'),raw=x.text||x.error
+   const paint=()=>{try{md(body,raw,x.id)}catch{add(body,'pre',raw)}}
+   if(x.error)body.textContent=raw;else paint()
+   const copy=add(box,'button','复制原文')
+   copy.onclick=async()=>{try{await navigator.clipboard.writeText(raw);copy.textContent='已复制'}catch{copy.textContent='请手动复制'}}
+   if(!x.error){
+    const toggle=add(box,'button','查看原文')
+    toggle.onclick=()=>{if(toggle.textContent==='查看原文'){body.replaceChildren();add(body,'pre',raw);toggle.textContent='阅读模式'}else{paint();toggle.textContent='查看原文'}}
+   }else add(box,'button','重新编辑').onclick=()=>{
+    if(q.value&&!confirm('替换当前草稿？'))return
+    q.value=t.q;preview();q.focus()
+   }
   }
  }
- last=t.version
+ last=chat.version
+ preview()
+ if(stick)scroll.scrollTop=scroll.scrollHeight
 }
 let pending=false
 async function refresh(){
  if(busy){pending=true;return}
  busy=true
  try{
-  const id=selected,r=await api('history',{id,version:last})
-  if(id!==selected)return
+  const id=selected,version=last,r=await api('history',{id,version})
+  if(id!==selected||version!==last)return
   el('err').textContent=''
   if(JSON.stringify(tasks)!==JSON.stringify(r.tasks)){tasks=r.tasks;list()}
   if(id&&!tasks.some(x=>x.id===id))openTask('')
@@ -188,21 +213,28 @@ el('settings').onclick=()=>el('help').showModal()
 el('new').onclick=()=>openTask('')
 el('search').oninput=list
 el('delete').onclick=async()=>{
- if(!confirm('从本机删除这个任务及其回答？'))return
+ if(!confirm('从本机删除整个对话及全部回答？'))return
  const id=selected
- try{await api('delete',{id});if(selected===id)openTask('');else refresh()}catch(e){alert(e.message)}
+ try{await api('delete',{id});if(selected===id)openTask('');else refresh();drafts.delete(id)}catch(e){alert(e.message)}
 }
 go.onclick=async()=>{
  const text=q.value.trim(),m=route(text,mode)
- if(!text||posting)return
+ if(go.disabled)return
+ const id=selected
  posting=true;preview()
  try{
-  const r=await api('run',{q:text,m})
-  if(q.value.trim()===text)q.value=''
-  el('search').value='';openTask(r.id)
+  const r=await api('run',{q:text,m,id})
+  if(selected===id){
+   if(q.value.trim()===text)q.value=''
+   el('search').value=''
+   openTask(r.id)
+  }else{
+   if(drafts.get(id)?.value.trim()===text)drafts.delete(id)
+   refresh()
+  }
  }catch(e){alert(e.message)}finally{posting=false;preview()}
 }
-preview();refresh();setInterval(()=>{if(tasks.some(x=>x.state==='running'))refresh()},1200)
+preview();refresh();setInterval(()=>{if((selected&&!last)||tasks.some(x=>x.state==='running'))refresh()},1200)
 window.addEventListener('focus',refresh)
 </script></html>
 '''
@@ -280,6 +312,9 @@ def initialize():
           id TEXT PRIMARY KEY, title TEXT, q TEXT, m TEXT, created REAL,
           state TEXT, answers TEXT, version INTEGER)""")
 
+        db.execute('CREATE TABLE IF NOT EXISTS links(child TEXT PRIMARY KEY,root TEXT)')
+        db.execute('CREATE INDEX IF NOT EXISTS by_root ON links(root)')
+
 def execute(uid,q,m):
     answers=[]
     def save(state):
@@ -296,41 +331,82 @@ def execute(uid,q,m):
         with lock:
             running.discard(uid)
 
-def submit(q,m):
+def contextual(q,turns):
+    # Keep the original user message intact and reserve room for Windows argv quoting.
+    budget=max(0,23500-len(subprocess.list2cmdline([q]).encode('utf-16-le'))//2)
+    parts=[]
+    for row in reversed(turns):
+        replies=[x['text'] for x in json.loads(row['answers']) if x.get('text')]
+        if not replies:
+            continue
+        part='用户：'+row['q']+'\n助手：'+replies[-1]+'\n'
+        size=len(subprocess.list2cmdline([part]).encode('utf-16-le'))//2
+        if size>budget:
+            if budget>300:
+                n=budget//5
+                parts.append(part[:n]+'…（中间省略）…'+part[-n:])
+            break
+        parts.append(part)
+        budget-=size
+    if not parts:
+        return q
+    return '以下是本对话的历史，仅供上下文参考。\n'+''.join(reversed(parts))+'\n请回答本轮问题：\n'+q
+
+def submit(q,m,root=''):
     uid=secrets.token_hex(16)
     title=' '.join(q.split())[:96]
     with lock:
         with database() as db:
+            db.execute('BEGIN IMMEDIATE')
+            prompt=q
+            if root:
+                turns=db.execute('SELECT * FROM tasks WHERE id=? OR id IN (SELECT child FROM links WHERE root=?) ORDER BY rowid DESC LIMIT 12',(root,root)).fetchall()
+                if not turns or turns[0]['id'] in running:
+                    raise ValueError
+                prompt=contextual(q,turns)
+                db.execute('INSERT INTO links VALUES(?,?)',(uid,root))
             db.execute('INSERT INTO tasks VALUES(?,?,?,?,?,?,?,?)',
                        (uid,title,q,m,time.time(),'running','[]',1))
         running.add(uid)
-        threading.Thread(target=execute,args=(uid,q,m),daemon=True).start()
-    return {'id':uid}
+        threading.Thread(target=execute,args=(uid,prompt,m),daemon=True).start()
+    return {'id':root or uid}
 
 def history(uid,version):
     with lock,database() as db:
-        tasks=[dict(r) for r in db.execute('SELECT id,title,state FROM tasks ORDER BY created DESC')]
-        for item in tasks:
-            if item['state']=='running' and item['id'] not in running:
-                item['state']='stopped'
-        row=db.execute('SELECT * FROM tasks WHERE id=?',(uid,)).fetchone()
+        tasks=[]
+        seen=set()
+        for r in db.execute("""SELECT coalesce(l.root,t.id) id,coalesce(p.title,t.title) title,
+                t.state,t.id child FROM tasks t LEFT JOIN links l ON t.id=l.child
+                LEFT JOIN tasks p ON p.id=l.root ORDER BY t.rowid DESC"""):
+            if r['id'] in seen:
+                continue
+            seen.add(r['id'])
+            state='stopped' if r['state']=='running' and r['child'] not in running else r['state']
+            tasks.append(dict(id=r['id'],title=r['title'],state=state))
         task=None
-        if row:
-            task=dict(row)
-            if task['state']=='running' and uid not in running:
-                task['state']='stopped'
-            task['version']=str(task['version'])+task['state']
-            if task['version']==version:
-                task=None
-            else:
-                task['rows']=json.loads(task.pop('answers'))
+        if uid in seen:
+            params=(uid,uid)
+            query=' FROM tasks WHERE id=? OR id IN (SELECT child FROM links WHERE root=?)'
+            latest=db.execute('SELECT id,version'+query+' ORDER BY rowid DESC LIMIT 1',params).fetchone()
+            key=latest['id']+':'+str(latest['version'])
+            if key!=version:
+                turns=[]
+                for row in db.execute('SELECT *'+query+' ORDER BY rowid',params):
+                    turn=dict(row)
+                    if turn['state']=='running' and turn['id'] not in running:
+                        turn['state']='stopped'
+                    turn['rows']=json.loads(turn.pop('answers'))
+                    turns.append(turn)
+                task=dict(id=uid,title=turns[0]['title'],turns=turns,version=key)
         return dict(tasks=tasks,task=task)
 
 def remove(uid):
     with lock,database() as db:
-        if uid in running:
+        db.execute('BEGIN IMMEDIATE')
+        if uid in running or any(row[0] in running for row in db.execute('SELECT child FROM links WHERE root=?',(uid,))):
             raise ValueError
-        db.execute('DELETE FROM tasks WHERE id=?',(uid,))
+        db.execute('DELETE FROM tasks WHERE id=? OR id IN (SELECT child FROM links WHERE root=?)',(uid,uid))
+        db.execute('DELETE FROM links WHERE root=?',(uid,))
     return {}
 
 class Handler(BaseHTTPRequestHandler):
@@ -365,7 +441,7 @@ class Handler(BaseHTTPRequestHandler):
                 q,m=body['q'],body['m']
                 if not isinstance(q,str) or not q.strip() or chr(0) in q or len(q.encode('utf-16-le'))>32000 or m not in ('g','k','both'):
                     raise ValueError
-                result=submit(q,m)
+                result=submit(q,m,body.get('id',''))
             elif self.path=='/history':
                 result=history(body['id'],body.get('version'))
             elif self.path=='/delete':
