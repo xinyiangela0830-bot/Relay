@@ -39,6 +39,38 @@ class RelayTests(unittest.TestCase):
 
 
 class HistoryTests(unittest.TestCase):
+    def wait_done(self):
+        import time
+        for _ in range(200):
+            if not Relay.running:
+                return
+            time.sleep(0.01)
+        self.fail('Worker timed out')
+
+    def test_upgrade_and_continue(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(
+            Relay, 'DB', Path(folder)/'test.db'
+        ), patch.object(Relay, 'ask', return_value='new answer') as call:
+            Relay.initialize()
+            with Relay.database() as db:
+                db.execute('DROP TABLE links')
+                db.execute('INSERT INTO tasks VALUES(?,?,?,?,?,?,?,?)',
+                           ('old','title','first','g',1,'done','[{"text":"old answer"}]',2))
+            Relay.initialize()
+            Relay.submit('other conversation', 'g')
+            self.wait_done()
+            Relay.submit('follow-up','k','old')
+            self.wait_done()
+            text=call.call_args.args[1]
+            self.assertIn('old answer',text)
+            self.assertNotIn('other conversation',text)
+            view=Relay.history('old',None)
+            self.assertEqual(len(view['tasks']),2)
+            self.assertEqual(len(view['task']['turns']),2)
+            self.assertEqual(view['task']['turns'][-1]['q'],'follow-up')
+            Relay.remove('old')
+            self.assertEqual(len(Relay.history('',None)['tasks']),1)
+
     def test_local_history(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(
             Relay, 'DB', Path(folder)/'test.db'
@@ -47,20 +79,15 @@ class HistoryTests(unittest.TestCase):
             first = Relay.submit('中文测试', 'both')['id']
 
             second = Relay.submit('another', 'g')['id']
-            import time
-            for _ in range(200):
-                if not Relay.running:
-                    break
-                time.sleep(0.01)
-            self.assertFalse(Relay.running)
+            self.wait_done()
             Relay.initialize()
             view = Relay.history(first, None)
             self.assertEqual(view['tasks'][0]['id'], second)
-            self.assertEqual(view['task']['rows'][-1]['text'], '**OK**')
+            self.assertEqual(view['task']['turns'][-1]['rows'][-1]['text'], '**OK**')
             self.assertIsNone(Relay.history(first, view['task']['version'])['task'])
             Relay.remove(first)
             self.assertIsNone(Relay.history(first, None)['task'])
-            self.assertEqual(Relay.history(second, None)['task']['state'], 'done')
+            self.assertEqual(Relay.history(second, None)['task']['turns'][-1]['state'], 'done')
 
 
 if __name__ == '__main__':
